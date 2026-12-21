@@ -1,0 +1,48 @@
+{
+  "name": "@nucleoicons/skills",
+  "version": "0.1.11",
+  "description": "CLI to install and update Nucleo MCP + icon skills (Pro and free)",
+  "type": "module",
+  "bin": {
+    "nucleo-skills": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "nucleo",
+    "icons",
+    "mcp",
+    "cursor",
+    "cli",
+    "skills"
+  ],
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://nucleoapp.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NucleoApp/nucleo-skills-cli.git"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^7.5.0",
+    "commander": "^13.1.0",
+    "extract-zip": "^2.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  }
+}
