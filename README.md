@@ -71,7 +71,7 @@ Prefer not to use the CLI? Download the package yourself and set it up by hand. 
 
 - **No password or sign-in token on the machine.** You sign in on the website, in your browser.
 - **You choose the version.** Review the files, keep a copy in an internal repository, and install the same files on every machine. Nothing changes until you install a newer download.
-- **Nothing else is downloaded.** The MCP server comes ready to run, with its open-source libraries included in `mcp/node_modules` (exact versions in `mcp/package-lock.json`). If your company requires installing libraries from its own npm mirror, delete `mcp/node_modules` and run `npm ci --omit=dev` in the `mcp` folder.
+- **Nothing else is downloaded.** Everything the MCP server needs is already in the zip.
 
 You need Node.js 20+. The steps are the same on macOS and Windows.
 
