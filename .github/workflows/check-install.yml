@@ -1,0 +1,40 @@
+# Installs the published CLI on Windows and Linux, like a customer would.
+# Free icons only: no sign-in, no secrets, and no files are saved or uploaded.
+name: Check install
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check-install.yml
+      - scripts/check-install.mjs
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to check (latest, beta or a number)
+        default: latest
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        node: [20, 24]
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: node scripts/check-install.mjs
+        env:
+          CHECK_VERSION: ${{ inputs.version || 'beta' }}
