@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import extract from "extract-zip";
 
-import { downloadUrlToFile, formatBytes, type SkillsReleaseData } from "./api.js";
+import { downloadText, downloadUrlToFile, formatBytes, type SkillsReleaseData } from "./api.js";
 import {
   installRoot,
   isPackageTarget,
@@ -13,6 +13,13 @@ import {
   type InstallManifest,
   type PackageTarget,
 } from "./config.js";
+import {
+  assertFileMatches,
+  checksumFor,
+  readSignedChecksums,
+  ReleaseCheckError,
+  releaseFileName,
+} from "./release-check.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -327,7 +334,8 @@ export interface InstallFromReleaseOptions {
  * - Free releases on top of Pro: merge (keep Pro families).
  * - Free-only: replace the install root with free content.
  *
- * Downloads complete first — a failed download does not wipe a previous install.
+ * Every file must match Nucleo's signed checksums before anything is extracted.
+ * Downloads complete first — a failed download or check does not wipe a previous install.
  */
 export async function installFromRelease(
   release: SkillsReleaseData,
@@ -370,6 +378,15 @@ export async function installFromRelease(
     }
   }
 
+  if (!release.checksums?.url) {
+    throw new ReleaseCheckError("The server did not provide this release's security file.");
+  }
+  const checksums = readSignedChecksums(await downloadText(release.checksums.url), release.version);
+  const files = release.files.map((file) => {
+    const fileName = releaseFileName(target, file.id);
+    return { ...file, fileName, expected: checksumFor(checksums, fileName) };
+  });
+
   const downloadsDir = join(nucleoHomeDir(), "downloads");
   await mkdir(downloadsDir, { recursive: true });
 
@@ -377,8 +394,8 @@ export async function installFromRelease(
 
   try {
     // 1) Download everything first (keeps existing install intact on failure)
-    for (const file of release.files) {
-      const zipPath = join(downloadsDir, `${file.id}-${release.version}.zip`);
+    for (const file of files) {
+      const zipPath = join(downloadsDir, file.fileName);
       process.stdout.write(`  ↓ ${file.id}`);
       let lastLine = "";
       try {
@@ -403,8 +420,10 @@ export async function installFromRelease(
       if (info.size <= 0) {
         throw new Error(`Downloaded file is empty: ${file.id}`);
       }
+      await assertFileMatches(zipPath, file.fileName, file.expected);
       downloaded.push({ id: file.id, zipPath });
     }
+    console.log("  ✓ Files verified (signed by Nucleo)");
 
     // 2) Extract — a failed download above does not wipe a previous install
     console.log(
@@ -566,6 +585,35 @@ export async function ensureManifestTarget(
 }
 
 /** Ensure mcp deps are installed and dist is built */
+/** True when the package came with the built server and all its libraries. */
+async function mcpIsReady(mcpDir: string): Promise<boolean> {
+  if (!existsSync(join(mcpDir, "dist", "index.js"))) {
+    return false;
+  }
+  try {
+    const lock = JSON.parse(await readFile(join(mcpDir, "package-lock.json"), "utf8")) as {
+      packages?: Record<string, { dev?: boolean; optional?: boolean }>;
+    };
+    const libraries = Object.entries(lock.packages ?? {}).filter(
+      ([path, entry]) => path !== "" && !entry.dev && !entry.optional,
+    );
+    return (
+      libraries.length > 0 &&
+      libraries.every(([path]) => existsSync(join(mcpDir, path, "package.json")))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Released packages are ready to run: use them as signed, without npm. */
+export async function prepareReleasedMcp(root = installRoot()): Promise<void> {
+  if (await mcpIsReady(join(root, "mcp"))) {
+    return;
+  }
+  await buildMcp(root);
+}
+
 export async function buildMcp(root = installRoot()): Promise<void> {
   const mcpDir = join(root, "mcp");
   if (!existsSync(mcpDir)) {

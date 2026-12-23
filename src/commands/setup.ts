@@ -15,6 +15,7 @@ import {
   hasProFamilies,
   installFromLocalDir,
   installFromRelease,
+  prepareReleasedMcp,
   readInstallManifest,
   rootHasIconFamilies,
 } from "../install.js";
@@ -153,8 +154,8 @@ export async function runSetup(options: SetupOptions = {}): Promise<void> {
     await installFromRelease(release, target, undefined, { placement });
   }
 
-  console.log("Building MCP…");
-  await buildMcp();
+  console.log("Preparing MCP…");
+  await (options.from ? buildMcp() : prepareReleasedMcp());
 
   console.log("\nConfiguring agents…");
   for (const tool of tools) {

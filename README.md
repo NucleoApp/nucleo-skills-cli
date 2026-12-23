@@ -65,6 +65,12 @@ npx @nucleoicons/skills update --check   # only report whether an update is avai
 
 After updating, reload MCP in your editor again.
 
+## Download checks
+
+Every release is signed by Nucleo. Before installing anything, the CLI checks that each file is exactly the one we released. If a file was changed or damaged, the CLI stops and leaves your current install as it was.
+
+The MCP server and its libraries are included in the signed files, so setup doesn't download anything from npm.
+
 ## Install without the CLI
 
 Prefer not to use the CLI? Download the package yourself and set it up by hand. This suits teams whose security policy doesn't allow a command-line tool to sign in or download on its own:

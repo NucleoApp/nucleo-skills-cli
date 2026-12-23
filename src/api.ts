@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 
 import { getApiBaseUrl, type PackageTarget } from "./config.js";
+import { ReleaseCheckError } from "./release-check.js";
 
 export class ApiError extends Error {
   constructor(
@@ -47,6 +48,8 @@ export interface SkillsReleaseData {
   families: string[];
   downloadReady: boolean;
   files: SkillsReleaseFile[];
+  /** Signed list of file fingerprints for this version (checksums.json). */
+  checksums?: { key: string; url: string | null };
   message?: string;
 }
 
@@ -183,6 +186,25 @@ function formatBytes(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Fetch a small text file (the release's checksums.json). */
+export async function downloadText(url: string, maxBytes = 1024 * 1024): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ApiError(`Download failed (network): ${detail}`);
+  }
+  if (!res.ok) {
+    throw new ReleaseCheckError(`Could not download the release's security file (${res.status}).`);
+  }
+  const text = await res.text();
+  if (text.length > maxBytes) {
+    throw new ApiError("The release's security file is larger than expected.");
+  }
+  return text;
 }
 
 /** Download a remote file (signed R2 URL) to disk, with optional progress. */

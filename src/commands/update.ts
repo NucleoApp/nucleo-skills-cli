@@ -9,6 +9,7 @@ import {
   installFromRelease,
   isFreeOnlyInstall,
   listInstalledTargets,
+  prepareReleasedMcp,
   readInstallManifest,
 } from "../install.js";
 import { configureTool } from "../adapters/agents.js";
@@ -129,8 +130,8 @@ export async function runUpdate(options: UpdateOptions = {}): Promise<void> {
     console.log(`\n${target}`);
   }
   await installFromRelease(rootRelease, target, undefined, { placement: "root" });
-  console.log("Building MCP…");
-  await buildMcp();
+  console.log("Preparing MCP…");
+  await prepareReleasedMcp();
   await reconfigure(options.tools ?? ["cursor"]);
 
   const next = await readInstallManifest();
