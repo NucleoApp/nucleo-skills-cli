@@ -43,6 +43,8 @@ npx @nucleoicons/skills setup --free --target vue --tools cursor
 
 Setup installs the package under your user home (`~/.nucleo/skills`) and configures the editors you choose (skills + MCP, no manual config step).
 
+You can connect up to 2 devices to your account. To replace one, disconnect it from your [account page](https://nucleoapp.com/account).
+
 You can install more than one target. A later `setup --target vue` keeps an existing React install, and the other way around. `update` refreshes every target already on the machine.
 
 Reload MCP in your editor, then ask something like:

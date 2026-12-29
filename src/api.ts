@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 
 import { getApiBaseUrl, type PackageTarget } from "./config.js";
+import type { Device } from "./device.js";
 import { ReleaseCheckError } from "./release-check.js";
 
 export class ApiError extends Error {
@@ -83,10 +84,14 @@ function parseApiErrorMessage(body: string, fallback: string): string {
 
 /**
  * POST /skills/login
- * Body: { email, password }
+ * Body: { email, password, device_id, device_name }
  * Response: { data: { token, email, families, ... } }
  */
-export async function skillsLogin(email: string, password: string): Promise<SkillsLoginData> {
+export async function skillsLogin(
+  email: string,
+  password: string,
+  device: Device,
+): Promise<SkillsLoginData> {
   const url = `${getApiBaseUrl()}/skills/login`;
   const res = await fetch(url, {
     method: "POST",
@@ -94,7 +99,7 @@ export async function skillsLogin(email: string, password: string): Promise<Skil
       Accept: "application/json",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, device_id: device.id, device_name: device.name }),
   });
 
   const body = await readErrorBody(res);

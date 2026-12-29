@@ -2,6 +2,7 @@ import { password, input } from "@inquirer/prompts";
 
 import { ApiError, skillsLogin } from "./api.js";
 import { clearCredentials, loadCredentials, saveCredentials } from "./credentials.js";
+import { getDevice } from "./device.js";
 
 export interface SkillsSession {
   email: string;
@@ -39,9 +40,11 @@ async function promptLogin(emailHint?: string): Promise<SkillsSession> {
     }));
   const pwd = await password({ message: "Password", mask: "*" });
 
+  const device = await getDevice();
+
   let loginResult;
   try {
-    loginResult = await skillsLogin(email, pwd);
+    loginResult = await skillsLogin(email, pwd, device);
   } catch (error) {
     if (error instanceof ApiError) {
       throw new Error(formatLoginError(error));

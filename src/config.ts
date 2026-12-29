@@ -20,6 +20,10 @@ export function credentialsPath(): string {
   return join(nucleoHomeDir(), "credentials.json");
 }
 
+export function devicePath(): string {
+  return join(nucleoHomeDir(), "device.json");
+}
+
 /** Where the downloaded Pro package lives (MCP, skills, icons) */
 export function installRoot(): string {
   return join(nucleoHomeDir(), "skills");
