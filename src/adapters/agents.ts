@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -7,6 +7,16 @@ import { installRoot, type AgentTool } from "../config.js";
 import { mcpEntryPath, skillsSourceDir } from "../install.js";
 
 const MCP_SERVER_NAME = "nucleo-icons";
+
+const TOOLS: Record<AgentTool, { label: string; skillsDir: string[] }> = {
+  cursor: { label: "Cursor", skillsDir: [".cursor", "skills"] },
+  claude: { label: "Claude", skillsDir: [".claude", "skills"] },
+  codex: { label: "Codex", skillsDir: [".agents", "skills"] },
+};
+
+function toolSkillsPath(tool: AgentTool): string {
+  return join(homedir(), ...TOOLS[tool].skillsDir);
+}
 
 type McpServerConfig = {
   command: string;
@@ -32,15 +42,18 @@ async function readJsonFile<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
-async function copySkillFolders(destSkillsRoot: string, root = installRoot()): Promise<string[]> {
+async function listSkillFolders(root = installRoot()): Promise<string[]> {
   const source = skillsSourceDir(root);
   if (!existsSync(source)) {
     throw new Error(`No skills/ folder in install at ${source}`);
   }
-
-  const { readdir } = await import("node:fs/promises");
   const entries = await readdir(source, { withFileTypes: true });
-  const skillDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+  return entries.filter((e) => e.isDirectory()).map((e) => e.name);
+}
+
+async function copySkillFolders(destSkillsRoot: string, root = installRoot()): Promise<string[]> {
+  const source = skillsSourceDir(root);
+  const skillDirs = await listSkillFolders(root);
 
   await mkdir(destSkillsRoot, { recursive: true });
   for (const name of skillDirs) {
@@ -109,7 +122,7 @@ export async function configureCursor(
 ): Promise<{ mcpPath: string; skillsPath: string; skills: string[] }> {
   const cursorDir = join(homedir(), ".cursor");
   const mcpPath = join(cursorDir, "mcp.json");
-  const skillsPath = join(cursorDir, "skills");
+  const skillsPath = toolSkillsPath("cursor");
   await mkdir(cursorDir, { recursive: true });
 
   const mcp = await readJsonFile<McpJson>(mcpPath, { mcpServers: {} });
@@ -130,7 +143,7 @@ export async function configureClaude(
 ): Promise<{ mcpPath: string; skillsPath: string; skills: string[] }> {
   const claudeDir = join(homedir(), ".claude");
   const mcpPath = join(homedir(), ".claude.json");
-  const skillsPath = join(claudeDir, "skills");
+  const skillsPath = toolSkillsPath("claude");
 
   await mkdir(claudeDir, { recursive: true });
 
@@ -152,7 +165,7 @@ export async function configureCodex(
 ): Promise<{ mcpPath: string; skillsPath: string; skills: string[] }> {
   const codexDir = join(homedir(), ".codex");
   const mcpPath = join(codexDir, "config.toml");
-  const skillsPath = join(homedir(), ".agents", "skills");
+  const skillsPath = toolSkillsPath("codex");
 
   await mkdir(codexDir, { recursive: true });
 
@@ -162,6 +175,24 @@ export async function configureCodex(
 
   const skills = await copySkillFolders(skillsPath, root);
   return { mcpPath, skillsPath, skills };
+}
+
+/**
+ * Refresh the skills in every editor that already has a copy. MCP settings are
+ * left alone: they point to the shared install, which doesn't move.
+ */
+export async function refreshInstalledSkills(root = installRoot()): Promise<AgentTool[]> {
+  const skills = await listSkillFolders(root);
+  const refreshed: AgentTool[] = [];
+  for (const tool of Object.keys(TOOLS) as AgentTool[]) {
+    const skillsPath = toolSkillsPath(tool);
+    if (skills.some((name) => existsSync(join(skillsPath, name)))) {
+      await copySkillFolders(skillsPath, root);
+      console.log(`  ${TOOLS[tool].label} skills → ${skillsPath} (${skills.join(", ")})`);
+      refreshed.push(tool);
+    }
+  }
+  return refreshed;
 }
 
 export async function configureTool(

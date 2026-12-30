@@ -90,12 +90,24 @@ try {
       existsSync(join(home, ".nucleo", "skills", "targets", "vue", "flags", "icons.json")),
   );
 
+  // Update has to refresh the skills in every editor, not only Cursor.
+  const skillFiles = [".cursor", ".claude", ".agents"].map((dir) => join(home, dir, "skills", "nucleo-icons", "SKILL.md"));
+  const makeSkillsOld = () => skillFiles.forEach((file) => writeFileSync(file, "old"));
+  const skillsRefreshed = () => skillFiles.every((file) => readFileSync(file, "utf8") !== "old");
+
+  makeSkillsOld();
   const manifest = readJson(manifestPath);
   writeFileSync(manifestPath, JSON.stringify({ ...manifest, version: "0.0.1" }));
   const update = await runCli("update --yes");
   check("update finishes", update.code === 0);
   check("update installs the latest version", readJson(manifestPath).version === manifest.version);
+  check("update refreshes the skills in every editor", skillsRefreshed());
   check("MCP server starts after the update", await mcpStarts());
+
+  makeSkillsOld();
+  const again = await runCli("update");
+  check("update finishes when already up to date", again.code === 0);
+  check("skills are refreshed then too", skillsRefreshed());
 } finally {
   rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 }

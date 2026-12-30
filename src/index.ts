@@ -95,14 +95,14 @@ program
   .description("Download the latest package and refresh MCP/skills")
   .option("--from <dir>", "Update from a local prepared package (skip API)")
   .option("--check", "Only check whether an update is available")
-  .option("--tools <list>", "comma-separated tools to refresh", "cursor")
+  .option("--tools <list>", "comma-separated tools to set up again (default: refresh skills where installed)")
   .option("-y, --yes", "Skip confirmation prompts")
   .action(async (opts) => {
     try {
       await runUpdate({
         from: opts.from,
         check: Boolean(opts.check),
-        tools: parseTools(opts.tools),
+        tools: opts.tools ? parseTools(opts.tools) : undefined,
         yes: Boolean(opts.yes),
       });
     } catch (error) {

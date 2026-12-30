@@ -12,7 +12,7 @@ import {
   prepareReleasedMcp,
   readInstallManifest,
 } from "../install.js";
-import { configureTool } from "../adapters/agents.js";
+import { configureTool, refreshInstalledSkills } from "../adapters/agents.js";
 import { ensureSkillsSession, isInvalidTokenError } from "../session.js";
 
 export interface UpdateOptions {
@@ -96,7 +96,9 @@ export async function runUpdate(options: UpdateOptions = {}): Promise<void> {
   }
 
   if (remoteVersion === localVersion) {
-    console.log("\nAlready up to date.");
+    console.log("");
+    await reconfigure(options.tools);
+    console.log("\n✓ Already up to date.\n");
     return;
   }
 
@@ -132,7 +134,7 @@ export async function runUpdate(options: UpdateOptions = {}): Promise<void> {
   await installFromRelease(rootRelease, target, undefined, { placement: "root" });
   console.log("Preparing MCP…");
   await prepareReleasedMcp();
-  await reconfigure(options.tools ?? ["cursor"]);
+  await reconfigure(options.tools);
 
   const next = await readInstallManifest();
   console.log(`\n✓ Updated to ${next?.version ?? remoteVersion}`);
@@ -140,9 +142,17 @@ export async function runUpdate(options: UpdateOptions = {}): Promise<void> {
 }
 
 async function reconfigure(tools?: AgentTool[]): Promise<void> {
-  const list = tools && tools.length > 0 ? tools : (["cursor"] as AgentTool[]);
-  console.log("Refreshing agent config…");
-  for (const tool of list) {
-    await configureTool(tool);
+  if (tools && tools.length > 0) {
+    console.log("Refreshing agent config…");
+    for (const tool of tools) {
+      await configureTool(tool);
+    }
+    return;
+  }
+
+  console.log("Refreshing skills…");
+  const refreshed = await refreshInstalledSkills();
+  if (refreshed.length === 0) {
+    console.log("  No editor has the Nucleo skills yet. Add --tools cursor, claude or codex to set one up.");
   }
 }

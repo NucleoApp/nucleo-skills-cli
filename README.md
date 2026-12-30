@@ -55,7 +55,7 @@ What Nucleo icon families do I have?
 
 ## Update
 
-Same command for free and Pro. The CLI updates every target you have installed (`--free` is not needed again):
+Same command for free and Pro. The CLI updates every target you have installed (`--free` is not needed again) and refreshes the skills in every editor you set up:
 
 ```bash
 npx @nucleoicons/skills update
